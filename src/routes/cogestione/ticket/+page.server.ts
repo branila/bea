@@ -6,6 +6,18 @@ import { eq } from 'drizzle-orm'
 import goCatch from '$lib/utils/go-catch'
 import QRCode from 'qrcode'
 
+// Editions run in June (summer) or December (winter)
+function getEventName(firstDay: string | undefined): string {
+  if (!firstDay) {
+    return 'Cogestione'
+  }
+
+  const [year, month] = firstDay.split('-').map(Number)
+  const season = month > 6 ? 'Invernale' : 'Estiva'
+
+  return `Cogestione ${season} ${year}`
+}
+
 export const load: PageServerLoad = async ({ parent, locals }) => {
   // Cerca il ticket dell'utente
   let ticketResult = await db
@@ -33,6 +45,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
     user: locals.user!,
     ticket,
     eventDays: eventDaysResult || [],
+    eventName: getEventName(eventDaysResult[0]?.date),
     qrCode: `data:image/svg+xml,${encodeURIComponent(qrSvg)}`
   }
 }
