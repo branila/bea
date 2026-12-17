@@ -3,9 +3,9 @@
     import { cubicOut } from 'svelte/easing'
 
     const stats = [
-        { tween: new Tween(0, { duration: 1400, easing: cubicOut }), target: 1600, suffix: '+', label: 'Utenti' },
-        { tween: new Tween(0, { duration: 1400, easing: cubicOut }), target: 2200, suffix: '+', label: 'Iscrizioni' },
-        { tween: new Tween(0, { duration: 900,  easing: cubicOut }), target: 3,    suffix: '',  label: 'Edizioni'  },
+        { tween: new Tween(0, { duration: 1400, easing: cubicOut }), target: 2500, suffix: '+', label: 'Utenti' },
+        { tween: new Tween(0, { duration: 1400, easing: cubicOut }), target: 4000, suffix: '+', label: 'Iscrizioni' },
+        { tween: new Tween(0, { duration: 900,  easing: cubicOut }), target: 4,    suffix: '',  label: 'Edizioni'  },
     ]
 
     // Svelte action: called automatically by "use:animate" with the bound DOM node.
