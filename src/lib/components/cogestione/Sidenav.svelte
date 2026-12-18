@@ -186,7 +186,7 @@
 
   @media (max-width: 600px) {
     aside {
-      padding: 20px;
+      padding: 20px 14px;
       width: auto;
       gap: 20px;
     }

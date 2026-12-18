@@ -29,7 +29,7 @@
   @media (max-width: 600px) {
     main {
       min-height: calc(100svh - 140px);
-      gap: 20px;
+      gap: 14px;
     }
 
     .container {
