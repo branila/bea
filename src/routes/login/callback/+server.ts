@@ -6,26 +6,48 @@ import { randomBytes } from 'crypto'
 import { db } from '$lib/server/db'
 import { sessions, users } from '$lib/schema'
 import { eq } from 'drizzle-orm'
+import { ensureTicket } from '$lib/server/db/utils'
+import notify from '$lib/utils/notify'
 
 type GoogleUserData = {
   sub: string,
-  given_name: string,
-  family_name: string,
+  given_name?: string,
+  family_name?: string,
   email: string
 }
 
-export async function GET({ cookies, url, }: RequestEvent) {
+// Expected errors thrown with error() skip handleError, so failed logins
+// would leave no trace: log and notify them before responding
+async function fail(message: string, details: Record<string, unknown>): Promise<never> {
+  const msg = `Login failed: ${message}\n\n${JSON.stringify(details, null, 2)}`
+
+  console.error(msg)
+  await notify(msg)
+
+  error(400, message)
+}
+
+export async function GET({ cookies, url, request }: RequestEvent) {
+  const userAgent = request.headers.get('user-agent')
+
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
   const storedState = cookies.get('google_oauth_state') ?? null
   const codeVerifier = cookies.get('google_code_verifier') ?? null
 
   if (!code || !state || !storedState || !codeVerifier) {
-    error(400, 'Parametri di autenticazione OAuth mancanti o invalidi')
+    return fail('Parametri di autenticazione OAuth mancanti o invalidi', {
+      googleError: url.searchParams.get('error'),
+      hasCode: !!code,
+      hasState: !!state,
+      hasStoredState: !!storedState,
+      hasCodeVerifier: !!codeVerifier,
+      userAgent
+    })
   }
 
   if (state !== storedState) {
-    error(400, 'Intercettato possibile attacco CSRF')
+    return fail('Intercettato possibile attacco CSRF', { userAgent })
   }
 
   // Exchange authorization code for OAuth tokens
@@ -34,16 +56,27 @@ export async function GET({ cookies, url, }: RequestEvent) {
   )
 
   if (invalidAuthCodeError || !tokens) {
-    error(400, 'Impossibile validare il codice di autorizzazione google')
+    return fail('Impossibile validare il codice di autorizzazione google', {
+      reason: invalidAuthCodeError?.message,
+      userAgent
+    })
   }
 
   const {
-    sub: googleId, given_name: name, family_name: surname, email
+    sub: googleId, given_name, family_name, email
   } = decodeIdToken(tokens.idToken()) as GoogleUserData
 
-  if (!googleId || !name || !surname || !email) {
-    error(400, 'Invalid or incomplete ID token claims')
+  if (!googleId || !email) {
+    return fail('Invalid or incomplete ID token claims', {
+      hasSub: !!googleId,
+      hasEmail: !!email,
+      userAgent
+    })
   }
+
+  // Google may omit name claims when the profile fields are empty
+  const name = given_name || email.split('@')[0]
+  const surname = family_name || ''
 
   let [user] = await db.select()
     .from(users)
@@ -57,6 +90,11 @@ export async function GET({ cookies, url, }: RequestEvent) {
         roles: email.includes('studente') ? ['studente'] : ['docente']
       })
       .returning()
+  }
+
+  // Teachers don't attend the event, so they get no ticket
+  if (!user.roles.includes('docente')) {
+    await ensureTicket(user.email)
   }
 
   let [session] = await db.select()
@@ -85,7 +123,7 @@ export async function GET({ cookies, url, }: RequestEvent) {
     httpOnly: true,
     secure: ENV === 'production',
     sameSite: 'lax',
-    expires: session.expiration
+    expires: expiration
   })
 
   redirect(302, '/cogestione')
