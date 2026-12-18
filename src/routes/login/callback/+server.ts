@@ -85,7 +85,7 @@ export async function GET({ cookies, url, }: RequestEvent) {
     httpOnly: true,
     secure: ENV === 'production',
     sameSite: 'lax',
-    expires: session.expiration
+    expires: expiration
   })
 
   redirect(302, '/cogestione')
