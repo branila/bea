@@ -44,23 +44,38 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     error(400, 'Errore nel caricamento delle registrazioni')
   }
 
-  // Get all unique event days for the header
-  const [eventDaysQueryError, eventDays] = await goCatch(
-    db.select({
-      date: turns.day
-    })
+  const [turnTimesQueryError, turnTimes] = await goCatch(
+    db.selectDistinct({ day: turns.day, start: turns.start, end: turns.end })
       .from(turns)
-      .groupBy(turns.day)
-      .orderBy(turns.day)
   )
 
-  if (eventDaysQueryError) {
+  if (turnTimesQueryError) {
     error(400, 'Errore nel caricamento dei giorni dell\'evento')
+  }
+
+  // Every turn start and end splits the day, so the slots between them never overlap a turn change
+  const boundaries = new Map<string, Set<string>>()
+
+  for (const { day, start, end } of turnTimes) {
+    boundaries.set(day, (boundaries.get(day) ?? new Set<string>()).add(start).add(end))
+  }
+
+  const eventDays = [...boundaries.keys()].sort().map(day => {
+    const times = [...boundaries.get(day)!].sort()
+
+    return {
+      date: day,
+      slots: times.slice(0, -1).map((start, i) => ({ start, end: times[i + 1] }))
+    }
+  })
+
+  if (eventDays.length == 0) {
+    error(404, 'Non ci sono ancora turni per la cogestione')
   }
 
   return {
     students,
     registrations: allRegistrations,
-    eventDays: eventDays.map(d => d.date)
+    eventDays
   }
 }
