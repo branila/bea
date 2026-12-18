@@ -1,4 +1,4 @@
-import { redirect, type Handle } from '@sveltejs/kit'
+import type { Handle } from '@sveltejs/kit'
 import { sessions, users } from '$lib/schema'
 import { db } from '$db'
 import { eq } from 'drizzle-orm'
@@ -26,16 +26,15 @@ const authentication: Handle = async ({ event, resolve }) => {
 
   const { user, session } = userWithSession || {}
 
-  // If the session is invalid or expired
+  // If the session is invalid or expired, drop the cookie and continue as a
+  // guest: protected routes are redirected to /login by the authorization hook
   if (!user || !session || session.expiration < new Date()) {
     cookies.delete('session_id', { path: '/' })
 
-    redirect(302, '/login')
+    return await resolve(event)
   }
 
-  if (user && session) {
-    locals.user = user
-  }
+  locals.user = user
 
   return await resolve(event)
 }
