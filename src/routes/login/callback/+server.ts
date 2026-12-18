@@ -9,8 +9,8 @@ import { eq } from 'drizzle-orm'
 
 type GoogleUserData = {
   sub: string,
-  given_name: string,
-  family_name: string,
+  given_name?: string,
+  family_name?: string,
   email: string
 }
 
@@ -38,12 +38,16 @@ export async function GET({ cookies, url, }: RequestEvent) {
   }
 
   const {
-    sub: googleId, given_name: name, family_name: surname, email
+    sub: googleId, given_name, family_name, email
   } = decodeIdToken(tokens.idToken()) as GoogleUserData
 
-  if (!googleId || !name || !surname || !email) {
+  if (!googleId || !email) {
     error(400, 'Invalid or incomplete ID token claims')
   }
+
+  // Google may omit name claims when the profile fields are empty
+  const name = given_name || email.split('@')[0]
+  const surname = family_name || ''
 
   let [user] = await db.select()
     .from(users)
