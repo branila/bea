@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto'
 import { db } from '$lib/server/db'
 import { sessions, users } from '$lib/schema'
 import { eq } from 'drizzle-orm'
+import { ensureTicket } from '$lib/server/db/utils'
 import notify from '$lib/utils/notify'
 
 type GoogleUserData = {
@@ -89,6 +90,11 @@ export async function GET({ cookies, url, request }: RequestEvent) {
         roles: email.includes('studente') ? ['studente'] : ['docente']
       })
       .returning()
+  }
+
+  // Teachers don't attend the event, so they get no ticket
+  if (!user.roles.includes('docente')) {
+    await ensureTicket(user.email)
   }
 
   let [session] = await db.select()

@@ -20,3 +20,20 @@ export async function generateUniqueTicketId() {
 
   throw new Error('Impossibile generare un ID unico dopo diversi tentativi')
 }
+
+// Creates the user's ticket if missing; safe to call on every login
+export async function ensureTicket(email: string) {
+  const [existing] = await db.select({ id: tickets.id })
+    .from(tickets)
+    .where(eq(tickets.user, email))
+    .limit(1)
+
+  if (existing) return
+
+  const id = await generateUniqueTicketId()
+
+  // A concurrent login may have created it in the meantime
+  await db.insert(tickets)
+    .values({ id, user: email })
+    .onConflictDoNothing({ target: tickets.user })
+}
