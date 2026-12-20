@@ -1,9 +1,9 @@
 import type { PageServerLoad } from './$types'
 import { error } from '@sveltejs/kit'
 import { db } from '$db'
-import { isNotNull } from 'drizzle-orm'
 import { users } from '$schema'
 import hasRoles from '$lib/utils/has-roles'
+import { inSchoolClass } from '$db/filters'
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!hasRoles(locals.user!, 'amministratore', 'docente')) {
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const [queryError, rows] = await goCatch(
     db.selectDistinct({ name: users.class })
       .from(users)
-      .where(isNotNull(users.class))
+      .where(inSchoolClass)
       .orderBy(users.class)
   )
 
@@ -22,7 +22,6 @@ export const load: PageServerLoad = async ({ locals }) => {
   }
 
   return {
-    // Only real school classes: test classes above the 5th year and PROF (teachers) are left out
-    classes: rows.map(row => row.name!).filter(name => /^[1-5]/.test(name))
+    classes: rows.map(row => row.name!)
   }
 }
