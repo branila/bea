@@ -2,6 +2,18 @@
   import type {User, Activity} from '$types'
   import hasRoles from '$lib/utils/has-roles'
   import {page} from '$app/stores'
+  import type {Component} from 'svelte'
+  import {
+    Braces,
+    CalendarHeart,
+    House,
+    LogOut,
+    School,
+    ShieldCheck,
+    SquarePen,
+    Ticket,
+    Users,
+  } from '@lucide/svelte'
 
   let {
     user,
@@ -14,7 +26,7 @@
   interface Route {
     name: string
     href: string
-    icon: string
+    icon: Component
     allowed: boolean
   }
 
@@ -22,49 +34,49 @@
     {
       name: 'Home',
       href: '/cogestione',
-      icon: '/home.svg',
+      icon: House,
       allowed: !!user,
     },
     {
       name: 'Iscrizione',
       href: '/cogestione/registration',
-      icon: '/registration.svg',
+      icon: SquarePen,
       allowed: !hasRoles(user, 'docente'),
     },
     {
       name: 'Ticket',
       href: '/cogestione/ticket',
-      icon: '/ticket.svg',
+      icon: Ticket,
       allowed: !hasRoles(user, 'docente'),
     },
     {
       name: 'Admin',
       href: '/cogestione/admin',
-      icon: '/admin.svg',
+      icon: Braces,
       allowed: hasRoles(user, 'amministratore'),
     },
     {
       name: `Classe ${user.class}`,
       href: `/cogestione/classes/${user.class}`,
-      icon: '/class.svg',
+      icon: Users,
       allowed: hasRoles(user, 'rappresentante', 'amministratore'),
     },
     {
       name: organizerActivity?.name || '',
       href: `/cogestione/activities/${organizerActivity?.name.toLowerCase().replace(/\s+/g, '-')}`,
-      icon: '/activity.svg',
+      icon: CalendarHeart,
       allowed: !!organizerActivity && hasRoles(user, 'organizzatore'),
     },
     {
       name: 'Sicurezza',
       href: '/security',
-      icon: '/security.svg',
+      icon: ShieldCheck,
       allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
     },
     {
       name: 'Classi',
       href: '/cogestione/classes',
-      icon: '/classes.svg',
+      icon: School,
       allowed: hasRoles(user, 'amministratore', 'docente'),
     },
   ]
@@ -81,9 +93,9 @@
   }
 </script>
 
-{#snippet route(name: string, href: string, icon: string)}
+{#snippet route(name: string, href: string, Icon: Component)}
   <a {href} class="route" class:active={$page.url.pathname === href}>
-    <img src={`/images/cogestione/sidenav${icon}`} alt="Route {name} icon" />
+    <span class="icon"><Icon size={24} strokeWidth={1} aria-hidden="true" /></span>
     <div class="name">{name}</div>
   </a>
 {/snippet}
@@ -102,7 +114,7 @@
   </div>
 
   <button onclick={logout} class="route logout">
-    <img src="/images/cogestione/sidenav/logout.svg" alt="Logout icon" />
+    <span class="icon"><LogOut size={24} strokeWidth={1} aria-hidden="true" /></span>
     <div class="name">Logout</div>
   </button>
 </aside>
@@ -154,34 +166,20 @@
     font-size: max(15px, 10px + 0.5vw);
   }
 
-  .route:hover {
+  /* Lucide icons draw with currentColor, so they follow the text colour of the link.
+     Size and stroke are props: with Svelte < 5.16 Lucide's class array is joined with commas, so a class can't target the svg */
+  .icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: max(24px, 14px + 0.75vw);
+    height: 24px;
+  }
+
+  .route:hover,
+  .route.active {
     color: var(--red);
     filter: brightness(1.4);
-  }
-
-  .active :global(.name) {
-    color: var(--red);
-    filter: brightness(1.4);
-  }
-
-  img {
-    height: 20px;
-    width: max(20px, 10px + 0.75vw);
-    filter: invert();
-    user-select: none;
-    aspect-ratio: 1 / 1;
-  }
-
-  .route:hover > img {
-    /* Changes the color of the icon to red */
-    filter: brightness(0) saturate(100%) invert(17%) sepia(32%) saturate(6275%)
-      hue-rotate(349deg) brightness(140%) contrast(90%);
-  }
-
-  .active :global(img) {
-    /* Changes the color of the icon to red */
-    filter: brightness(0) saturate(100%) invert(17%) sepia(32%) saturate(6275%)
-      hue-rotate(349deg) brightness(140%) contrast(90%);
   }
 
   @media (max-width: 600px) {
