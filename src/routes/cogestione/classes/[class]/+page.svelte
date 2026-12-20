@@ -34,10 +34,7 @@
     <div class="title">
       <h1>Classe {students[0].class}</h1>
 
-      <p class="stat">
-        <span class="stat-label">Iscritti</span>
-        <span class="stat-value">{registeredCount} / {students.length}</span>
-      </p>
+      <p class="stat"><strong>{registeredCount}</strong> di {students.length} iscritti</p>
     </div>
   </header>
 
@@ -97,27 +94,20 @@
 
   .title {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 10px 20px;
-  }
-
-  .stat {
-    display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+    gap: 10px;
   }
 
-  .stat-label {
+  /* Same quiet meta line as the stats of the activity page */
+  .stat {
     color: #999;
-    font-size: 12px;
-    letter-spacing: 1.5px;
+    font-size: 15px;
+    font-weight: normal;
   }
 
-  .stat-value {
-    font-size: 24px;
+  .stat strong {
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
   }
 
   .back:hover {
@@ -175,10 +165,6 @@
   }
 
   @media (max-width: 600px) {
-    .stat-value {
-      font-size: 20px;
-    }
-
     .row {
       padding: 14px 15px;
       gap: 15px;
