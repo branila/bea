@@ -59,7 +59,8 @@
       name: `Classe ${user.class}`,
       href: `/cogestione/classes/${user.class}`,
       icon: Users,
-      allowed: hasRoles(user, 'rappresentante', 'amministratore'),
+      // An admin may have no class (e.g. staff accounts), and "Classe null" would lead nowhere
+      allowed: !!user.class && hasRoles(user, 'rappresentante', 'amministratore'),
     },
     {
       name: organizerActivity?.name || '',
