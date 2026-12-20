@@ -23,7 +23,7 @@
                 name={activity.name}
                 description={activity.description}
                 href={`/activities/${activity.name.toLowerCase().replace(/\s+/g, '-')}`}
-                image={`/images/activities/${activity.image}`}
+                image={activity.image ? `/images/activities/${activity.image}` : null}
             />
         {/each}
     </div>

@@ -1,7 +1,21 @@
 <script lang='ts'>
   import type {User, Activity} from '$types'
   import hasRoles from '$lib/utils/has-roles'
+  import slugify from '$lib/utils/slugify'
   import {page} from '$app/stores'
+  import type {Component} from 'svelte'
+  import {
+    Braces,
+    CalendarHeart,
+    House,
+    LogOut,
+    School,
+    Shapes,
+    ShieldCheck,
+    SquarePen,
+    Ticket,
+    Users,
+  } from '@lucide/svelte'
 
   let {
     user,
@@ -14,60 +28,78 @@
   interface Route {
     name: string
     href: string
-    icon: string
+    icon: Component
     allowed: boolean
   }
 
+  // A fixed order, filtered by role, so mixed roles (e.g. an admin who also organizes) still read in sequence:
+  // the student's own pages, then classes and activities, each list followed by the single one the user is in charge of
   const routes: Route[] = [
     {
       name: 'Home',
       href: '/cogestione',
-      icon: '/home.svg',
+      icon: House,
       allowed: !!user,
     },
     {
       name: 'Iscrizione',
       href: '/cogestione/registration',
-      icon: '/registration.svg',
+      icon: SquarePen,
       allowed: !hasRoles(user, 'docente'),
     },
     {
       name: 'Ticket',
       href: '/cogestione/ticket',
-      icon: '/ticket.svg',
+      icon: Ticket,
       allowed: !hasRoles(user, 'docente'),
     },
+
+    // Classes: the list for teachers and admins, then the representative's own class
     {
-      name: 'Admin',
-      href: '/cogestione/admin',
-      icon: '/admin.svg',
-      allowed: hasRoles(user, 'amministratore'),
+      name: 'Classi',
+      href: '/cogestione/classes',
+      icon: School,
+      allowed: hasRoles(user, 'amministratore', 'docente'),
     },
     {
       name: `Classe ${user.class}`,
       href: `/cogestione/classes/${user.class}`,
-      icon: '/class.svg',
-      allowed: hasRoles(user, 'rappresentante', 'amministratore'),
+      icon: Users,
+      // An admin may have no class (e.g. staff accounts), and "Classe null" would lead nowhere
+      allowed: !!user.class && hasRoles(user, 'rappresentante', 'amministratore'),
+    },
+
+    // Activities: the list for teachers and admins, then the one the organizer runs
+    {
+      name: 'Attività',
+      href: '/cogestione/activities',
+      icon: Shapes,
+      allowed: hasRoles(user, 'amministratore', 'docente'),
     },
     {
       name: organizerActivity?.name || '',
-      href: `/cogestione/activities/${organizerActivity?.name.toLowerCase().replace(/\s+/g, '-')}`,
-      icon: '/activity.svg',
+      href: `/cogestione/activities/${slugify(organizerActivity?.name ?? '')}`,
+      icon: CalendarHeart,
       allowed: !!organizerActivity && hasRoles(user, 'organizzatore'),
     },
+
     {
       name: 'Sicurezza',
       href: '/security',
-      icon: '/security.svg',
+      icon: ShieldCheck,
       allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
     },
+
+    // Administration, last since only admins see it
     {
-      name: 'Classi',
-      href: '/cogestione/classes',
-      icon: '/classes.svg',
-      allowed: hasRoles(user, 'amministratore', 'docente'),
+      name: 'Admin',
+      href: '/cogestione/admin',
+      icon: Braces,
+      allowed: hasRoles(user, 'amministratore'),
     },
   ]
+
+
 
   async function logout() {
     const response = await fetch('/api/logout', {
@@ -81,9 +113,9 @@
   }
 </script>
 
-{#snippet route(name: string, href: string, icon: string)}
+{#snippet route(name: string, href: string, Icon: Component)}
   <a {href} class="route" class:active={$page.url.pathname === href}>
-    <img src={`/images/cogestione/sidenav${icon}`} alt="Route {name} icon" />
+    <span class="icon"><Icon size={24} strokeWidth={1} aria-hidden="true" /></span>
     <div class="name">{name}</div>
   </a>
 {/snippet}
@@ -102,7 +134,7 @@
   </div>
 
   <button onclick={logout} class="route logout">
-    <img src="/images/cogestione/sidenav/logout.svg" alt="Logout icon" />
+    <span class="icon"><LogOut size={24} strokeWidth={1} aria-hidden="true" /></span>
     <div class="name">Logout</div>
   </button>
 </aside>
@@ -154,34 +186,20 @@
     font-size: max(15px, 10px + 0.5vw);
   }
 
-  .route:hover {
+  /* Lucide icons draw with currentColor, so they follow the text colour of the link.
+     Size and stroke are props: with Svelte < 5.16 Lucide's class array is joined with commas, so a class can't target the svg */
+  .icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: max(24px, 14px + 0.75vw);
+    height: 24px;
+  }
+
+  .route:hover,
+  .route.active {
     color: var(--red);
     filter: brightness(1.4);
-  }
-
-  .active :global(.name) {
-    color: var(--red);
-    filter: brightness(1.4);
-  }
-
-  img {
-    height: 20px;
-    width: max(20px, 10px + 0.75vw);
-    filter: invert();
-    user-select: none;
-    aspect-ratio: 1 / 1;
-  }
-
-  .route:hover > img {
-    /* Changes the color of the icon to red */
-    filter: brightness(0) saturate(100%) invert(17%) sepia(32%) saturate(6275%)
-      hue-rotate(349deg) brightness(140%) contrast(90%);
-  }
-
-  .active :global(img) {
-    /* Changes the color of the icon to red */
-    filter: brightness(0) saturate(100%) invert(17%) sepia(32%) saturate(6275%)
-      hue-rotate(349deg) brightness(140%) contrast(90%);
   }
 
   @media (max-width: 600px) {

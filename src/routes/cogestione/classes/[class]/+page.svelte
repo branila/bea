@@ -1,59 +1,28 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
   import hasRoles from '$lib/utils/has-roles'
+  import TurnPicker from '$components/reusables/TurnPicker.svelte'
+  import { formatDate } from '$lib/utils/format'
 
   const { data } = $props()
-  const { user, students, registrations, eventDays } = data
+  const { user, students, registrations, slots } = data
 
   // Class representatives see only their own class, so they have no list to go back to
   const canBrowseClasses = hasRoles(user, 'amministratore', 'docente')
 
   const registeredCount = new Set(registrations.map(r => r.userEmail)).size
 
-  let dayIndex = $state(0)
-  let slotIndex = $state(0)
+  let slotId = $state(slots[0].id)
 
-  const day = $derived(eventDays[dayIndex])
-  const slot = $derived(day.slots[slotIndex])
+  const slot = $derived(slots.find(s => s.id === slotId)!)
+
+  const singleDay = new Set(slots.map(s => s.day)).size === 1
 
   // The turn each student is registered to during the selected slot
   const locations = $derived(new Map(
     registrations
-      .filter(r => r.day === day.date && r.startTime <= slot.start && r.endTime >= slot.end)
+      .filter(r => r.day === slot.day && r.startTime <= slot.start && r.endTime >= slot.end)
       .map(r => [r.userEmail, r])
   ))
-
-  // Server and browser clocks can differ, so the current slot is picked only in the browser
-  onMount(() => {
-    const now = new Date()
-    const today = now.toLocaleDateString('sv') // The Swedish locale formats dates as YYYY-MM-DD
-    const time = now.toTimeString().slice(0, 8)
-
-    const todayIndex = eventDays.findIndex(d => d.date === today)
-
-    if (todayIndex !== -1) {
-      dayIndex = todayIndex
-      slotIndex = Math.max(0, eventDays[todayIndex].slots.findIndex(s => s.start <= time && time < s.end))
-    }
-  })
-
-  function selectDay(index: number) {
-    dayIndex = index
-    slotIndex = 0
-  }
-
-  function formatDate(date: string): string {
-    return new Date(date).toLocaleDateString('it-IT', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short'
-    })
-  }
-
-  // Database times come as HH:MM:SS
-  function formatTime(time: string): string {
-    return time.slice(0, 5)
-  }
 </script>
 
 <div class="container">
@@ -65,33 +34,17 @@
     <div class="title">
       <h1>Classe {students[0].class}</h1>
 
-      <p class="stat">
-        <span class="stat-label">Iscritti</span>
-        <span class="stat-value">{registeredCount} / {students.length}</span>
-      </p>
+      <p class="stat"><strong>{registeredCount}</strong> di {students.length} iscritti</p>
     </div>
   </header>
 
   <div class="filters">
-    {#if eventDays.length > 1}
-      <div class="options">
-        {#each eventDays as eventDay, i (eventDay.date)}
-          <button class:active={i === dayIndex} aria-pressed={i === dayIndex} onclick={() => selectDay(i)}>
-            {formatDate(eventDay.date)}
-          </button>
-        {/each}
-      </div>
-    {:else}
-      <h2>{formatDate(day.date)}</h2>
+    {#if singleDay}
+      <h2>{formatDate(slot.day)}</h2>
     {/if}
 
-    <div class="options">
-      {#each day.slots as daySlot, i (daySlot.start)}
-        <button class:active={i === slotIndex} aria-pressed={i === slotIndex} onclick={() => slotIndex = i}>
-          {formatTime(daySlot.start)} - {formatTime(daySlot.end)}
-        </button>
-      {/each}
-    </div>
+    <!-- Slots carry the id, day, start and end that TurnPicker reads from turns -->
+    <TurnPicker turns={slots} bind:turnId={slotId} />
   </div>
 
   <div class="table">
@@ -141,27 +94,20 @@
 
   .title {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 10px 20px;
-  }
-
-  .stat {
-    display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+    gap: 10px;
   }
 
-  .stat-label {
+  /* Same quiet meta line as the stats of the activity page */
+  .stat {
     color: #999;
-    font-size: 12px;
-    letter-spacing: 1.5px;
+    font-size: 15px;
+    font-weight: normal;
   }
 
-  .stat-value {
-    font-size: 24px;
+  .stat strong {
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
   }
 
   .back:hover {
@@ -182,38 +128,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-
-  /* A segmented control: equal columns keep every option on a single row, even on narrow screens */
-  .options {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    border-radius: 8px;
-    background-color: var(--grey);
-    overflow: hidden;
-  }
-
-  .options button {
-    padding: 14px 8px;
-    border: 0;
-    background-color: transparent;
-    color: var(--white);
-    font-size: 15px;
-    cursor: pointer;
-  }
-
-  .options button + button {
-    border-left: 1px solid #2e2e2e;
-  }
-
-  .options button:hover {
-    background-color: #282828;
-  }
-
-  .options button.active {
-    background-color: var(--white);
-    color: var(--black);
   }
 
   .table {
@@ -251,15 +165,6 @@
   }
 
   @media (max-width: 600px) {
-    .options button {
-      padding: 12px 4px;
-      font-size: 13px;
-    }
-
-    .stat-value {
-      font-size: 20px;
-    }
-
     .row {
       padding: 14px 15px;
       gap: 15px;
