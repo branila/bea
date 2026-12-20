@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type {User, Activity} from '$types'
   import hasRoles from '$lib/utils/has-roles'
+  import slugify from '$lib/utils/slugify'
   import {page} from '$app/stores'
   import type {Component} from 'svelte'
   import {
@@ -9,6 +10,7 @@
     House,
     LogOut,
     School,
+    Shapes,
     ShieldCheck,
     SquarePen,
     Ticket,
@@ -30,6 +32,8 @@
     allowed: boolean
   }
 
+  // A fixed order, filtered by role, so mixed roles (e.g. an admin who also organizes) still read in sequence:
+  // the student's own pages, then classes and activities, each list followed by the single one the user is in charge of
   const routes: Route[] = [
     {
       name: 'Home',
@@ -49,11 +53,13 @@
       icon: Ticket,
       allowed: !hasRoles(user, 'docente'),
     },
+
+    // Classes: the list for teachers and admins, then the representative's own class
     {
-      name: 'Admin',
-      href: '/cogestione/admin',
-      icon: Braces,
-      allowed: hasRoles(user, 'amministratore'),
+      name: 'Classi',
+      href: '/cogestione/classes',
+      icon: School,
+      allowed: hasRoles(user, 'amministratore', 'docente'),
     },
     {
       name: `Classe ${user.class}`,
@@ -62,25 +68,38 @@
       // An admin may have no class (e.g. staff accounts), and "Classe null" would lead nowhere
       allowed: !!user.class && hasRoles(user, 'rappresentante', 'amministratore'),
     },
+
+    // Activities: the list for teachers and admins, then the one the organizer runs
+    {
+      name: 'Attività',
+      href: '/cogestione/activities',
+      icon: Shapes,
+      allowed: hasRoles(user, 'amministratore', 'docente'),
+    },
     {
       name: organizerActivity?.name || '',
-      href: `/cogestione/activities/${organizerActivity?.name.toLowerCase().replace(/\s+/g, '-')}`,
+      href: `/cogestione/activities/${slugify(organizerActivity?.name ?? '')}`,
       icon: CalendarHeart,
       allowed: !!organizerActivity && hasRoles(user, 'organizzatore'),
     },
+
     {
       name: 'Sicurezza',
       href: '/security',
       icon: ShieldCheck,
       allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
     },
+
+    // Administration, last since only admins see it
     {
-      name: 'Classi',
-      href: '/cogestione/classes',
-      icon: School,
-      allowed: hasRoles(user, 'amministratore', 'docente'),
+      name: 'Admin',
+      href: '/cogestione/admin',
+      icon: Braces,
+      allowed: hasRoles(user, 'amministratore'),
     },
   ]
+
+
 
   async function logout() {
     const response = await fetch('/api/logout', {
