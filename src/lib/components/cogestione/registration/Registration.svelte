@@ -99,12 +99,7 @@
                 {#if getRegistrationsForDay(eventDay.date)[0].activity != 'Assente'}
                     <div class="row">
                         <div class="name">Contrappello</div>
-
-                        {#if index == 0}
-                            <div class="time">12:30 - 13:00</div>
-                        {:else}
-                            <div class="time">11:30 - 12:00</div>
-                        {/if}
+                        <div class="time">11:30 - 12:00</div>
                     </div>
                 {/if}
             </div>
