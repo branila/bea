@@ -34,6 +34,8 @@
     "vitest": "^2.0.4"
   },
   "dependencies": {
+    "@dicebear/core": "^11.2.1",
+    "@dicebear/styles": "^11.2.1",
     "@lucide/svelte": "^1.94.0",
     "arctic": "^3.6.0",
     "dotenv": "^16.5.0",
