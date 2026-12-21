@@ -47,6 +47,7 @@ const authorization: Handle = async ({ event, resolve }) => {
     '/cogestione/admin': hasRoles(user, 'amministratore'),
     '/cogestione/classes': hasRoles(user, 'rappresentante', 'amministratore', 'docente'),
     '/cogestione/activities': hasRoles(user, 'organizzatore', 'amministratore', 'docente'),
+    // Scanner and leaderboard alike
     '/security': hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
   })
 
