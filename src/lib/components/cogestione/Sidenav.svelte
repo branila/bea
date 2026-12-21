@@ -90,7 +90,7 @@
       name: 'Sicurezza',
       href: '/security',
       icon: ShieldCheck,
-      allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
+      allowed: hasRoles(user, 'sicurezza', 'organizzatore', 'amministratore', 'docente'),
     },
     {
       name: 'Classifica',

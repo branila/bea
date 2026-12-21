@@ -51,7 +51,7 @@ const authorization: Handle = async ({ event, resolve }) => {
     '/cogestione/classes': hasRoles(user, 'rappresentante', 'amministratore', 'docente'),
     '/cogestione/activities': hasRoles(user, 'organizzatore', 'amministratore', 'docente'),
     // Scanner and leaderboard alike
-    '/security': hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
+    '/security': hasRoles(user, 'sicurezza', 'organizzatore', 'amministratore', 'docente'),
   })
 
   // Redirect unauthorized users to the login page
