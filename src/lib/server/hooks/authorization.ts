@@ -7,7 +7,10 @@ import { error } from '@sveltejs/kit'
 // Authorization middleware for route access control
 const authorization: Handle = async ({ event, resolve }) => {
   const user = event.locals.user
-  const path = event.url.pathname
+  // The route SvelteKit actually matched, not the raw URL: the router decodes the pathname before matching,
+  // so checking url.pathname let an encoded path like /cogestione/%61dmin reach the admin page unchecked.
+  // Unmatched URLs have no route and fall back to the pathname; they end in a 404 anyway
+  const path = event.route.id ?? event.url.pathname
 
   if (user?.banned) {
     error(403, `You don't have access to the system :(`)
@@ -47,6 +50,7 @@ const authorization: Handle = async ({ event, resolve }) => {
     '/cogestione/admin': hasRoles(user, 'amministratore'),
     '/cogestione/classes': hasRoles(user, 'rappresentante', 'amministratore', 'docente'),
     '/cogestione/activities': hasRoles(user, 'organizzatore', 'amministratore', 'docente'),
+    // Scanner and leaderboard alike
     '/security': hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
   })
 

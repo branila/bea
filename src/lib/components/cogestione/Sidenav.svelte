@@ -14,15 +14,18 @@
     ShieldCheck,
     SquarePen,
     Ticket,
+    Trophy,
     Users,
   } from '@lucide/svelte'
 
   let {
     user,
     organizerActivity,
+    showLeaderboard,
   }: {
     user: User
     organizerActivity: Activity | undefined
+    showLeaderboard: boolean
   } = $props()
 
   interface Route {
@@ -88,6 +91,13 @@
       href: '/security',
       icon: ShieldCheck,
       allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
+    },
+    {
+      name: 'Classifica',
+      href: '/security/leaderboard',
+      icon: Trophy,
+      // Decided by the layout: always for security and admins, for teachers only once they have scanned
+      allowed: showLeaderboard,
     },
 
     // Administration, last since only admins see it

@@ -3,11 +3,11 @@
 
   const { children, data } = $props()
 
-  let { user, organizerActivity } = data
+  let { user, organizerActivity, showLeaderboard } = data
 </script>
 
 <main>
-    <Sidenav {user} {organizerActivity} />
+    <Sidenav {user} {organizerActivity} {showLeaderboard} />
 
   <div class="container">
     {@render children()}

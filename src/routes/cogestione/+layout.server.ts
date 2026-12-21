@@ -1,9 +1,10 @@
 import type { LayoutServerLoad } from './$types'
 import { db } from '$db'
-import { activities, eventDays, organizers, registrations, tournaments, turns, users } from '$schema'
+import { activities, eventDays, organizers, registrations, scans, tournaments, turns, users } from '$schema'
 import { eq, gt } from 'drizzle-orm'
 import type { Activity } from '$types'
 import { isRegistered } from '$lib/utils/is-registered'
+import hasRoles from '$lib/utils/has-roles'
 
 export const load: LayoutServerLoad = async ({ locals }) => {
   const user = locals.user!
@@ -56,9 +57,24 @@ export const load: LayoutServerLoad = async ({ locals }) => {
       .then(rows => rows[0]?.activities)
   }
 
+  // Teachers can always open the security leaderboard, but it only joins their sidenav once they're on it,
+  // that is after their first scan. Security members and admins always have the link, so they skip the query
+  let showLeaderboard = hasRoles(user, 'sicurezza', 'amministratore')
+
+  if (!showLeaderboard && hasRoles(user, 'docente')) {
+    const firstScan = await db
+      .select({ ticket: scans.ticket })
+      .from(scans)
+      .where(eq(scans.authenticator, user.email))
+      .limit(1)
+
+    showLeaderboard = firstScan.length > 0
+  }
+
   return {
     user,
     organizerActivity,
+    showLeaderboard,
     userRegistrations,
     activitiesTurns,
     eventDays: eventDaysList,
