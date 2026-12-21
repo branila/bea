@@ -17,7 +17,7 @@ function avatar(name: string, surname: string) {
 
 export const load: PageServerLoad = async ({ locals }) => {
   // Checked here too, so the page stays closed even if the authorization hook ever lets a request through
-  if (!locals.user || !hasRoles(locals.user, 'sicurezza', 'amministratore', 'docente')) {
+  if (!locals.user || !hasRoles(locals.user, 'sicurezza', 'organizzatore', 'amministratore', 'docente')) {
     error(403, 'Accesso riservato alla sicurezza')
   }
 
@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const total = count(scans.ticket)
 
   // Every security member, even those who haven't scanned yet, so nobody is left off the board,
-  // plus the admins and teachers who scanned at least one ticket.
+  // plus the admins, teachers and organizers who scanned at least one ticket.
   // Ties are broken alphabetically to keep the order stable between reloads
   const membersQuery = db
     .select({
@@ -39,7 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     })
     .from(users)
     .leftJoin(scans, eq(scans.authenticator, users.email))
-    .where(sql`'sicurezza' = ANY(${users.roles}) OR 'amministratore' = ANY(${users.roles}) OR 'docente' = ANY(${users.roles})`)
+    .where(sql`${users.roles} && ARRAY['sicurezza', 'organizzatore', 'amministratore', 'docente']::roles[]`)
     .groupBy(users.email)
     .having(sql`'sicurezza' = ANY(${users.roles}) OR ${total} > 0`)
     .orderBy(desc(total), asc(users.surname), asc(users.name))

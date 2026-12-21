@@ -57,11 +57,11 @@ export const load: LayoutServerLoad = async ({ locals }) => {
       .then(rows => rows[0]?.activities)
   }
 
-  // Teachers can always open the security leaderboard, but it only joins their sidenav once they're on it,
-  // that is after their first scan. Security members and admins always have the link, so they skip the query
+  // Teachers and organizers can always open the security leaderboard, but it only joins their sidenav once
+  // they're on it, that is after their first scan. Security members and admins always have the link, so they skip the query
   let showLeaderboard = hasRoles(user, 'sicurezza', 'amministratore')
 
-  if (!showLeaderboard && hasRoles(user, 'docente')) {
+  if (!showLeaderboard && hasRoles(user, 'docente', 'organizzatore')) {
     const firstScan = await db
       .select({ ticket: scans.ticket })
       .from(scans)

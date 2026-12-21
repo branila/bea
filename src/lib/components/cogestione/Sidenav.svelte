@@ -90,13 +90,13 @@
       name: 'Sicurezza',
       href: '/security',
       icon: ShieldCheck,
-      allowed: hasRoles(user, 'sicurezza', 'amministratore', 'docente'),
+      allowed: hasRoles(user, 'sicurezza', 'organizzatore', 'amministratore', 'docente'),
     },
     {
       name: 'Classifica',
       href: '/security/leaderboard',
       icon: Trophy,
-      // Decided by the layout: always for security and admins, for teachers only once they have scanned
+      // Decided by the layout: always for security and admins, for teachers and organizers only once they have scanned
       allowed: showLeaderboard,
     },
 
